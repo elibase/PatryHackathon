@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  margin: 0;
+}
+.workspace {
+  --background: #fbfcfb;
+  --surface: white;
+  --ink: #192824;
+  --muted: #566762;
+  --accent: #09665a;
+  --button-text: white;
+  --line: #abc9c2;
+  background: var(--background);
+  color: var(--ink);
+}
+.workspace[data-dark=true] {
+  color-scheme: dark;
+  --background: #131918;
+  --surface: #192220;
+  --ink: #eff7f4;
+  --muted: #b0c3be;
+  --accent: #71dfc3;
+  --button-text: #102e27;
+  --line: #41685e;
+}
+button { cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.drop:hover, .drop[data-drag=true] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
