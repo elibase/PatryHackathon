@@ -47,6 +47,17 @@ npm.cmd test
 
 The live evaluation is opt-in and uses API quota. See EVALUATION.md for details.
 
-## Tools and components
+## Tools and Technologies
 
-Developed with OpenAI ChatGPT and Codex for planning, implementation, review and tests, and OpenAI image generation for design mockups. The runtime model is Google's Gemini via REST. The application uses Next.js, React, TypeScript, Tailwind CSS, Radix UI, Lucide, Inter via Fontsource, React DayPicker, ExcelJS, Drizzle and better-sqlite3. Tests and tooling use Vitest, Playwright, ESLint and Prettier. See package.json and package-lock.json for versions and dependencies.
+- **Frontend:** Next.js, React, TypeScript, Tailwind CSS
+- **Backend:** Next.js API Routes, Node.js
+- **Database:** SQLite, Drizzle ORM, better-sqlite3
+- **AI Integration:** Google Gemini 3.1 Flash-Lite
+- **Excel Processing:** ExcelJS
+- **UI Components:** Radix UI, React DayPicker, Lucide Icons
+- **Typography:** Inter via Fontsource
+- **Testing:** Vitest, Playwright
+- **Development Tools:** Git, ESLint, Prettier
+- **AI-Assisted Development:** Codex, OpenAI Image Generation
+
+Additional dependencies and versions are listed in `package.json` and `package-lock.json`.
