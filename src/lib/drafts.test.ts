@@ -160,7 +160,7 @@ sample(
       items: c.items.map((r) => ({ id: r["Item ID"], due: due(r) })),
       request: "Please confirm a delivery date.",
     });
-    expect(output.body).toContain("Holding up: Foundation permit");
+    expect(output.body).toContain("This is holding up Foundation permit.");
     expect(output.body).not.toContain("OI-006");
     expect(eligible(c, { ...draft, ...output })).toBe(true);
   },
@@ -210,6 +210,51 @@ sample(
           request: "Could you send the item?",
         }),
       ).toThrow();
+    }
+  },
+);
+
+sample(
+  "Longer rejects a paraphrase and accepts an expanded reminder with the same facts",
+  async () => {
+    const { c, draft } = await fixture("OI-009");
+    const output = {
+      subject: "Schedule request",
+      opening: "I am following up on the outstanding schedule.",
+      items: c.items.map((r) => ({ id: r["Item ID"], due: due(r) })),
+      request: "Could you send it over?",
+    };
+    const original = { ...draft, ...assemble(c, output) };
+    const send = vi.fn(async (_url: string, options: RequestInit) => {
+      const payload = JSON.parse(String(options.body));
+      expect(payload.systemInstruction.parts[0].text).toContain(
+        "Expand this draft substantially",
+      );
+      return Response.json({
+        candidates: [
+          { content: { parts: [{ text: JSON.stringify(output) }] } },
+        ],
+      });
+    });
+    vi.stubEnv("API_KEY", "offline-test");
+    vi.stubGlobal("fetch", send);
+    try {
+      output.opening = "I am checking in on the outstanding schedule.";
+      expect(
+        (await generate(c, original, "Make the email longer.")).status,
+      ).toBe(422);
+      output.request +=
+        " If you need any clarification on the requested format, please let me know. I would also appreciate a brief update on how the schedule is progressing.";
+      const result = await generate(c, original, "Make the email longer.");
+      expect(result.status).toBe(200);
+      const expanded = await result.json();
+      expect(expanded.body).toContain("(OI-009) was due on Dec 19, 2026.");
+      expect(expanded.body).not.toContain("\u00b7");
+      expect(checks(c, { ...original, ...expanded })).toEqual([]);
+      expect(send).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
     }
   },
 );
