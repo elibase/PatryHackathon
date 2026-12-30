@@ -1,0 +1,610 @@
+.mailShade {
+  position: fixed;
+  inset: 0;
+  background: #0b161638;
+  z-index: 41;
+}
+.mailEditor {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(100%, max(680px, 58vw));
+  background: var(--surface);
+  color: var(--ink);
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 14px 64px #0002;
+  font-size: 14px;
+  --pad: clamp(16px, 3vw, 48px);
+}
+.mailEditor[data-mode="Centre peek"] {
+  inset: 5vh 0;
+  margin: auto;
+  width: min(94%, 1100px);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.mailEditor[data-mode="Full screen"] {
+  width: 100%;
+  --pad: max(4vw, calc(50vw - 535px));
+}
+.mailEditor header,
+.mailEditor footer,
+.mailTone,
+.mailLine,
+.mailBulk,
+.mailReviewed,
+.mailOpen,
+.mailEditor button,
+.mailEditor footer label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mailEditor header,
+.mailEditor footer {
+  padding: 18px var(--pad);
+  flex-wrap: wrap;
+}
+.mailEditor h2 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  margin-right: auto;
+}
+.mailEditor button,
+.mailBulk button,
+.mailOpen {
+  padding: 8px;
+  border-radius: 7px;
+  font-weight: 550;
+}
+.mailEditor button:hover,
+.mailEditor button[aria-pressed="true"],
+.mailOpen:hover,
+.mailBulk {
+  background: var(--wash);
+  color: var(--accent);
+}
+.mailScroll {
+  padding: 0 var(--pad) 20px;
+  overflow: auto;
+  flex: 1;
+}
+.mailLine {
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.mailLine span:first-child {
+  width: 75px;
+  color: var(--muted);
+}
+.mailLine input {
+  flex: 1;
+  min-width: 120px;
+  padding: 8px 0;
+  outline: none;
+}
+.mailLine:focus-within {
+  border-color: var(--accent);
+}
+.mailSource {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 14px 0;
+}
+.mailSource summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  display: list-item;
+  list-style: revert;
+}
+.mailSource p {
+  margin: 6px 0;
+}
+.mailTone {
+  padding: 12px 0;
+  min-height: 60px;
+}
+.mailEditor .generate {
+  margin-left: auto;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 7px 16px;
+  border-radius: 7px;
+}
+.mailEditor textarea {
+  width: 100%;
+  min-height: clamp(200px, 31vh, 500px);
+  padding: 20px;
+  line-height: 1.65;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  resize: vertical;
+  font-size: 15px;
+}
+.mailEditor textarea:focus {
+  outline: 1px solid var(--accent);
+}
+.mailEditor footer {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.mailEditor small,
+.mailBulk strong {
+  margin-right: auto;
+  color: var(--muted);
+}
+.mailEditor button:disabled,
+.mailBulk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mailEditor button.mailPrimary,
+.mailBulk button.mailPrimary {
+  background: var(--accent);
+  color: var(--button-text);
+  padding: 10px 15px;
+}
+.mailEditor input,
+.mailList input {
+  accent-color: var(--accent);
+}
+.mailError {
+  padding: 10px var(--pad);
+  color: var(--late);
+}
+.mailOpen,
+.mailReviewed {
+  color: var(--accent);
+}
+.mailOpen {
+  margin: 0;
+}
+.mailList {
+  font-size: 14px;
+}
+.mailBulk {
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--late);
+  flex-wrap: wrap;
+}
+.mailList table {
+  width: 100%;
+  table-layout: auto;
+  text-align: left;
+}
+.mailList td,
+.mailList th {
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.mailList tbody tr {
+  cursor: pointer;
+}
+.mailList tbody tr:hover {
+  background: var(--soft);
+}
+.mailList td button {
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .mailEditor header,
+  .mailEditor footer {
+    gap: 4px;
+    padding: 10px;
+  }
+  .mailEditor h2 {
+    font-size: 19px;
+  }
+  .mailList table {
+    min-width: 690px;
+  }
+}
+
+.cluster[open] .mailOpen {
+  margin-left: auto;
+}
+.register table[data-view="All items"] .rowMail,
+.cluster summary .mailOpen,
+.record .mailOpen {
+  padding: 5px 9px;
+  font-size: 14px;
+  min-width: 128px;
+  justify-content: center;
+}
+.mailNext {
+  padding: 10px var(--pad);
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mailNext button,
+.mailSource .fixMail {
+  padding: 2px 4px;
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mailNext[data-warning="true"] {
+  background: var(--warning);
+  color: var(--amber);
+}
+.mailEditor textarea {
+  line-height: 1.58;
+}
+
+.mailHint {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+.toneChoice {
+  --tint: #168353;
+  color: color-mix(in srgb, var(--tint) 72%, var(--ink));
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.toneChoice[data-tone="Professional"] {
+  --tint: #3577cf;
+}
+.toneChoice[data-tone="Firm"] {
+  --tint: #ce630e;
+}
+body:has(.loaded[data-dark="true"]) .toneChoice {
+  color: color-mix(in srgb, var(--tint) 50%, white);
+}
+.mailEditor .toneChoice button.pick {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  min-height: 0;
+  height: auto;
+}
+.mailIssues {
+  max-height: 22vh;
+  overflow: auto;
+}
+.mailIssues .mailNext[data-warning="false"] {
+  color: var(--late);
+  background: color-mix(in srgb, var(--late) 7%, var(--surface));
+}
+.mailIssues .mailNext button:hover {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.refiner {
+  z-index: 150;
+  width: min(370px, 92vw);
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 40px #0002;
+  font-size: 14px;
+}
+.refiner textarea {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px;
+  height: 90px;
+  resize: vertical;
+}
+.refiner textarea:focus {
+  outline: 1px solid var(--accent);
+}
+.refiner div,
+.refiner footer,
+.refiner button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.refiner button {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.refiner button:hover {
+  color: var(--accent);
+  background: var(--wash);
+}
+.refiner footer {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.refiner button.mailPrimary {
+  background: var(--accent);
+  color: var(--button-text);
+}
+
+.register .mailColumn {
+  width: 48px;
+  padding: 4px;
+}
+.rowMail {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--accent);
+  opacity: 0;
+}
+tr:hover .rowMail,
+tr:focus-within .rowMail,
+.rowMail:focus-visible {
+  opacity: 1;
+}
+.rowMail:hover {
+  background: var(--wash);
+}
+@media (hover: none) {
+  .rowMail {
+    opacity: 1;
+  }
+}
+.register .mailList table {
+  min-width: 920px;
+  table-layout: fixed;
+}
+.register .mailList th:first-child {
+  width: 44px;
+}
+.register .mailList th:nth-child(2) {
+  width: 23%;
+}
+.register .mailList th:nth-child(4) {
+  width: 15%;
+}
+.register .mailList th:last-child {
+  width: 12%;
+}
+.mailList input[type="checkbox"] {
+  cursor: pointer;
+}
+.mailIssues {
+  margin: 14px var(--pad);
+  flex-shrink: 0;
+}
+.mailIssues .mailNext {
+  padding: 9px 12px;
+  gap: 8px;
+  border-radius: 7px;
+  flex-wrap: nowrap;
+}
+.mailIssues .mailNext > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.mailIssues small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 5px;
+}
+.mailIssues svg {
+  flex-shrink: 0;
+}
+.mailIssues .mailNext button,
+.issueArrows {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.mailIssues .mailNext button {
+  padding: 5px;
+  text-decoration: none;
+  color: inherit;
+}
+.mailIssues .mailNext > button {
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding: 5px 9px;
+}
+@media (max-width: 540px) {
+  .mailIssues .mailNext {
+    flex-wrap: wrap;
+  }
+  .mailIssues .mailNext > span {
+    flex-basis: 80%;
+  }
+}
+
+.mailOpen,
+.rowMail {
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+  color: var(--accent);
+  background: transparent;
+  border-radius: 7px;
+}
+.mailOpen:hover,
+.rowMail:hover {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.mailIssues .mailNext > svg {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.mailIssues .mailNext > span {
+  align-self: flex-start;
+  line-height: 20px;
+  padding-block: 4px;
+}
+.register table[data-view="All items"] td {
+  padding-block: 11px;
+}
+.register table[data-view="All items"] td .pick:not(.plain) {
+  background: transparent;
+  border-color: transparent;
+  padding: 5px 8px;
+  margin-left: -9px;
+  gap: 8px;
+}
+.register
+  table[data-view="All items"]
+  td
+  .pick:not(.plain):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.draftState {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--soft);
+}
+.draftState[data-status="Approved"] {
+  background: color-mix(in srgb, #168353 12%, transparent);
+  color: color-mix(in srgb, #168353 72%, var(--ink));
+}
+body:has(.loaded[data-dark="true"]) .draftState[data-status="Approved"] {
+  color: #85dab0;
+}
+.draftState[data-status="Pending"] {
+  color: var(--amber);
+  background: var(--warning);
+}
+.draftState[data-status="Blocked"] {
+  color: var(--late);
+  background: color-mix(in srgb, var(--late) 10%, transparent);
+}
+
+.register table[data-view="All items"] .rowMail,
+.cluster summary .mailOpen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 128px;
+  height: auto;
+  font-weight: 550;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+}
+.register table[data-view="All items"] .rowMail:hover,
+.cluster summary .mailOpen:hover {
+  background: var(--wash);
+}
+.register table[data-view="All items"] .mailColumn {
+  width: 146px;
+  padding-inline: 8px;
+}
+
+.register table[data-view="All items"] {
+  min-width: 1080px;
+}
+
+.mailBulk .compareOpen {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 9px 15px;
+}
+.mailEditor.compareDialog {
+  --pad: clamp(16px, 2.2vw, 38px);
+}
+.mailEditor.compareDialog[data-mode="Centre peek"] {
+  width: min(94%, 1340px);
+}
+.compareDialog header {
+  border-bottom: 1px solid var(--line);
+}
+.pairGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  flex: 1;
+}
+.pairGrid article {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pairGrid article + article {
+  border-left: 1px solid var(--line);
+}
+.pairText {
+  flex: 1;
+  overflow: auto;
+  padding: var(--pad);
+  overflow-wrap: anywhere;
+}
+.pairTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.pairTitle h3 {
+  font-weight: 650;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.pairText dl {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 5px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pairText dd {
+  color: var(--ink);
+}
+.pairText h4 {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.pairText p {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-size: 15px;
+}
+.pairGrid footer {
+  min-height: 75px;
+  justify-content: flex-end;
+}
+.pairGrid small {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .pairGrid {
+    display: block;
+    overflow: auto;
+  }
+  .pairGrid article + article {
+    border-top: 1px solid var(--line);
+  }
+}
