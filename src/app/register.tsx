@@ -1,3 +1,5 @@
+import { referencesItem } from "@/lib/drafts";
+import { Editor, Drafts, Compose } from "./mail";
 import {
   type ReactNode,
   useEffect,
@@ -7,6 +9,7 @@ import {
 } from "react";
 import {
   ChevronRight,
+  Mail,
   Search,
   SlidersHorizontal,
   ArrowUpDown,
@@ -17,6 +20,7 @@ import type { Book, Row } from "@/lib/workbook";
 import { inspect, order } from "@/lib/register";
 import {
   Badge,
+  patchWorkbook,
   Pick,
   Priority,
   Due,
@@ -60,12 +64,14 @@ export default function Register({
   onBook: (b: Book) => void;
 }) {
   const a = inspect(book);
+  const [person, compose] = useState("");
   const views = {
     Overdue: a.overdue,
     "All items": book.items,
     Received: book.items.filter(
       (row) => row.Status.toLowerCase() === "received",
     ),
+    Drafts: [] as Row[],
     Issues: [...a.issues.keys()],
   };
   const [tab, setTab] = useState<keyof typeof views>("Overdue");
@@ -100,13 +106,7 @@ export default function Register({
     pending.current = true;
     notify("Saving…");
     try {
-      const res = await fetch("/api/workbook", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-relay": "edit" },
-        body: JSON.stringify({ id: book.id, change }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error);
+      const data = await patchWorkbook(book.id, change);
       onBook(data.book);
       canUndo(change.kind !== "undo");
       notify(
@@ -133,7 +133,7 @@ export default function Register({
     void save({ kind: "undo" });
   });
   useEffect(() => {
-    if (!undo) return;
+    if (!undo || person || tab === "Drafts") return;
     function key(e: KeyboardEvent) {
       if (
         e.defaultPrevented ||
@@ -155,7 +155,7 @@ export default function Register({
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [undo]);
+  }, [undo, person, tab]);
 
   const notice = feedback && (
     <div role="status" className="feedback edit-notice">
@@ -219,6 +219,37 @@ export default function Register({
     groups.sort((a, b) => a.label.localeCompare(b.label));
   const chips = Object.entries(filter).filter(([, v]) => v);
   const overdue = tab === "Overdue";
+  const [preview, setPreview] = useState(false);
+  const shortcuts = tab === "All items" || tab === "Received";
+  function emailAction(r: Row, icon = false) {
+    const key = JSON.stringify([r["Owed by"], r.Organisation]);
+    const existing = book.drafts?.find((d) => d.key === key);
+    const eligible = a.timings.has(r) && a.plan(r).items.includes(r);
+    const received = r.Status.toLowerCase() === "received";
+    if (
+      !eligible &&
+      !(received && existing && referencesItem(existing, r, book.items))
+    )
+      return null;
+    const label = existing ? "View draft" : "Write email";
+    const title = label + " for " + r["Owed by"];
+    return (
+      <button
+        className={icon ? "rowMail" : "mailOpen"}
+        title={title}
+        aria-label={icon ? title : label}
+        onClick={() => {
+          notify("");
+          select("");
+          setPreview(received);
+          compose(key);
+        }}
+      >
+        <Mail size={16} />
+        {(!icon || tab === "All items") && label}
+      </button>
+    );
+  }
   function table(items: Row[]) {
     const other = overdue && by === "Project" ? "Owed by" : "Project";
     const heads = overdue
@@ -237,12 +268,17 @@ export default function Register({
         ];
     return (
       <div className="table-wrap">
-        <table>
+        <table data-view={tab}>
           <thead>
             <tr>
               {heads.map((h) => (
                 <th key={h}>{h}</th>
               ))}
+              {shortcuts && (
+                <th className="mailColumn">
+                  <span className="sr-only">Email</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -297,6 +333,9 @@ export default function Register({
                       )}
                     </td>
                   )}
+                  {shortcuts && (
+                    <td className="mailColumn">{emailAction(r, true)}</td>
+                  )}
                 </tr>
               );
             })}
@@ -331,171 +370,214 @@ export default function Register({
                 select("");
               }}
             >
-              {name} <span>{list.length}</span>
+              {name}{" "}
+              <span>
+                {name === "Drafts" ? (book.drafts?.length ?? 0) : list.length}
+              </span>
             </button>
           ))}
         </nav>
-        <div className="tools">
-          <div className="search-box">
-            <Search size={17} />
-            <input
-              placeholder="Search items…"
-              aria-label="Search items"
-              type="text"
-              ref={searchBox}
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            {query && (
-              <button
-                aria-label="Clear search"
-                onClick={() => {
-                  search("");
-                  searchBox.current?.focus();
-                }}
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-          <Popup
-            button={
-              <button>
-                <SlidersHorizontal size={17} />
-                Filter{chips.length ? " (" + chips.length + ")" : ""}
-              </button>
-            }
-          >
-            <div className="filter-grid">
-              <div className="filter-title">
-                <strong>Filters</strong>
+        {tab !== "Drafts" && (
+          <div className="tools">
+            <div className="search-box">
+              <Search size={17} />
+              <input
+                placeholder="Search items…"
+                aria-label="Search items"
+                type="text"
+                ref={searchBox}
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              {query && (
                 <button
-                  type="button"
-                  disabled={!chips.length}
-                  onClick={() => setFilter({})}
+                  aria-label="Clear search"
+                  onClick={() => {
+                    search("");
+                    searchBox.current?.focus();
+                  }}
                 >
-                  Reset filters
+                  <X size={15} />
                 </button>
-              </div>
-              {filters.map((k) => (
-                <label key={k}>
-                  {k === "Owed by" ? "Person" : k}
-                  <Pick
-                    label={"Filter " + k}
-                    value={filter[k] || "Any"}
-                    options={[
-                      "Any",
-                      ...new Set(book.items.map((r) => value(r, k)).sort()),
-                    ]}
-                    onPick={(v) =>
-                      setFilter({ ...filter, [k]: v === "Any" ? "" : v })
-                    }
-                  />
-                </label>
-              ))}
+              )}
             </div>
-          </Popup>
-          <Popup
-            button={
-              <button>
-                <ArrowUpDown size={17} />
-                {sort === sortOptions[0] ? "Sort" : sort}
-              </button>
-            }
-          >
-            {sortOptions.map((s) => (
+            <Popup
+              button={
+                <button>
+                  <SlidersHorizontal size={17} />
+                  Filter{chips.length ? " (" + chips.length + ")" : ""}
+                </button>
+              }
+            >
+              <div className="filter-grid">
+                <div className="filter-title">
+                  <strong>Filters</strong>
+                  <button
+                    type="button"
+                    disabled={!chips.length}
+                    onClick={() => setFilter({})}
+                  >
+                    Reset filters
+                  </button>
+                </div>
+                {filters.map((k) => (
+                  <label key={k}>
+                    {k === "Owed by" ? "Person" : k}
+                    <Pick
+                      label={"Filter " + k}
+                      value={filter[k] || "Any"}
+                      options={[
+                        "Any",
+                        ...new Set(book.items.map((r) => value(r, k)).sort()),
+                      ]}
+                      onPick={(v) =>
+                        setFilter({ ...filter, [k]: v === "Any" ? "" : v })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </Popup>
+            <Popup
+              button={
+                <button>
+                  <ArrowUpDown size={17} />
+                  {sort === sortOptions[0] ? "Sort" : sort}
+                </button>
+              }
+            >
+              {sortOptions.map((s) => (
+                <button
+                  key={s}
+                  className="option"
+                  aria-pressed={sort === s}
+                  onClick={() => setSort(s)}
+                >
+                  {s}
+                  {sort === s && <Check size={15} />}
+                </button>
+              ))}
+            </Popup>
+          </div>
+        )}
+      </div>
+      {tab === "Drafts" ? (
+        <Drafts book={book} onBook={onBook} open={compose} />
+      ) : (
+        <>
+          <div className="options">
+            {overdue && (
+              <>
+                Group by{" "}
+                <Pick
+                  label="Group by"
+                  value={by}
+                  options={["Person", "Project"]}
+                  onPick={(v) => {
+                    if (v !== by) notify("");
+                    setBy(v);
+                  }}
+                />
+              </>
+            )}
+            {chips.map(([k, v]) => (
               <button
-                key={s}
-                className="option"
-                aria-pressed={sort === s}
-                onClick={() => setSort(s)}
+                className="chip"
+                key={k}
+                onClick={() => setFilter({ ...filter, [k]: "" })}
               >
-                {s}
-                {sort === s && <Check size={15} />}
+                {k}: {v}
+                <X size={14} />
               </button>
             ))}
-          </Popup>
-        </div>
-      </div>
-      <div className="options">
-        {overdue && (
-          <>
-            Group by{" "}
-            <Pick
-              label="Group by"
-              value={by}
-              options={["Person", "Project"]}
-              onPick={(v) => {
-                if (v !== by) notify("");
-                setBy(v);
-              }}
-            />
-          </>
-        )}
-        {chips.map(([k, v]) => (
-          <button
-            className="chip"
-            key={k}
-            onClick={() => setFilter({ ...filter, [k]: "" })}
-          >
-            {k}: {v}
-            <X size={14} />
-          </button>
-        ))}
-      </div>
-      {overdue
-        ? groups.map(({ key, label, rows: members }) => {
-            const stage = order.find((s) =>
-              members.some((r) => a.timings.get(r)?.stage === s),
-            )!;
-            const problems = members.filter((r) => a.issues.has(r));
-            const p = by === "Person" ? a.plan(members[0], choices[key]) : null;
-            return (
-              <details className="cluster" key={by + key}>
-                <summary>
-                  <ChevronRight size={18} />
-                  <strong>{label}</strong>
-                  <span>
-                    {members.length} {members.length === 1 ? "item" : "items"}
-                  </span>
-                  <div className="summary-tags">
-                    {problems.length > 0 && stage !== "Check data" && (
-                      <Badge stage="Check data" />
+          </div>
+          {overdue
+            ? groups.map(({ key, label, rows: members }) => {
+                const stage = order.find((s) =>
+                  members.some((r) => a.timings.get(r)?.stage === s),
+                )!;
+                const problems = members.filter((r) => a.issues.has(r));
+                const p =
+                  by === "Person" ? a.plan(members[0], choices[key]) : null;
+                return (
+                  <details className="cluster" key={by + key}>
+                    <summary>
+                      <ChevronRight size={18} />
+                      <strong>{label}</strong>
+                      <span>
+                        {members.length}{" "}
+                        {members.length === 1 ? "item" : "items"}
+                      </span>
+                      <div className="summary-tags">
+                        {problems.length > 0 && stage !== "Check data" && (
+                          <Badge stage="Check data" />
+                        )}
+                        <Badge stage={stage} />
+                      </div>
+                      {p && p.items.length > 0 && (
+                        <Compose
+                          existing={!!book.drafts?.some((d) => d.key === key)}
+                          open={() => {
+                            notify("");
+                            compose(key);
+                          }}
+                        />
+                      )}
+                    </summary>
+                    {problems.map((r) => (
+                      <Warning
+                        key={r._row}
+                        r={r}
+                        save={save}
+                        a={a}
+                        openItem={() => open(r)}
+                      />
+                    ))}
+                    {table(members)}
+                    {p && p.senders.length > 1 && (
+                      <div className="sender">
+                        Reminder sender{" "}
+                        <Pick
+                          label="Reminder sender"
+                          value={p.sender || ""}
+                          options={p.senders}
+                          onPick={(v) => setChoices({ ...choices, [key]: v })}
+                        >
+                          {p.sender || "Choose requester"}
+                        </Pick>
+                      </div>
                     )}
-                    <Badge stage={stage} />
-                  </div>
-                </summary>
-                {problems.map((r) => (
-                  <Warning
-                    key={r._row}
-                    r={r}
-                    save={save}
-                    a={a}
-                    openItem={() => open(r)}
-                  />
-                ))}
-                {table(members)}
-                {p && p.senders.length > 1 && (
-                  <div className="sender">
-                    Reminder sender{" "}
-                    <Pick
-                      label="Reminder sender"
-                      value={p.sender || ""}
-                      options={p.senders}
-                      onPick={(v) => setChoices({ ...choices, [key]: v })}
-                    >
-                      {p.sender || "Choose requester"}
-                    </Pick>
-                  </div>
-                )}
-              </details>
-            );
-          })
-        : table(rows)}
-      {!rows.length && <p className="py-10 text-center">No matching items</p>}
+                  </details>
+                );
+              })
+            : table(rows)}
+          {!rows.length && (
+            <p className="py-10 text-center">No matching items</p>
+          )}
+        </>
+      )}{" "}
+      {person && (
+        <Editor
+          book={book}
+          onBook={onBook}
+          person={person}
+          preview={preview}
+          choice={choices[person]}
+          inspectItem={(row) => {
+            setPreview(false);
+            compose("");
+            open(row);
+          }}
+          close={() => {
+            setPreview(false);
+            compose("");
+          }}
+        />
+      )}{" "}
       {!active && notice && <aside className="toast">{notice}</aside>}
       {active && (
         <Detail
+          emailAction={emailAction(active)}
           themeSwitch={themeSwitch}
           r={active}
           a={a}

@@ -345,7 +345,7 @@ body .workspace.loaded {
 .cluster[open] .summary-tags {
   display: none;
 }
-.cluster[open] summary svg {
+.cluster[open] summary > svg {
   transform: rotate(90deg);
 }
 .filter-title {

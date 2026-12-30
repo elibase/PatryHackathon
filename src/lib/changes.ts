@@ -1,3 +1,4 @@
+import { refresh } from "./drafts";
 import type { Book } from "./workbook";
 import { inspect } from "./register";
 
@@ -25,7 +26,7 @@ export function applyChange(saved: SavedBook, change: Change): SavedBook {
   const before = current(saved);
   if (change.kind === "undo") {
     if (!saved.previous) throw Error("Nothing to undo.");
-    return { ...saved.previous, id: crypto.randomUUID() };
+    return refresh({ ...saved.previous, drafts:saved.drafts, id: crypto.randomUUID() });
   }
   const book = structuredClone(before);
   const row = book.items.find((r) => r._row === change.row);
@@ -83,5 +84,5 @@ export function applyChange(saved: SavedBook, change: Change): SavedBook {
     default:
       throw Error("Unsupported edit.");
   }
-  return { ...book, id: crypto.randomUUID(), previous: before };
+  return { ...refresh(book), id: crypto.randomUUID(), previous: before };
 }

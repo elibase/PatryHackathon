@@ -14,7 +14,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { Row } from "@/lib/workbook";
+import type { Book, Row } from "@/lib/workbook";
 import type { Change } from "@/lib/changes";
 import { inspect, type Stage } from "@/lib/register";
 
@@ -282,6 +282,86 @@ export function Status({ r, save, receive }: Fields & { receive: () => void }) {
   );
 }
 
+export async function patchWorkbook(
+  id: string,
+  change: Change,
+): Promise<{ book: Book }> {
+  const res = await fetch("/api/workbook", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", "x-relay": "edit" },
+    body: JSON.stringify({ id, change }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error);
+  return data;
+}
+export function ContactForm({
+  r,
+  contact,
+  escalation,
+  save,
+}: {
+  r: Row;
+  contact: Row;
+  escalation: boolean;
+  save: Save;
+}) {
+  return (
+    <form
+      key={r._row}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const data = new FormData(form);
+        const value = String(data.get("email"));
+        const ok = await save(
+          escalation
+            ? {
+                kind: "escalation",
+                row: r._row,
+                name: String(data.get("name")),
+                value,
+              }
+            : { kind: "email", row: r._row, value },
+        );
+        if (ok) form.querySelector<HTMLButtonElement>("[data-close]")?.click();
+      }}
+    >
+      <strong>
+        {escalation ? "Add escalation contact" : "Correct contact email"}
+      </strong>
+      <p>Updates all items for {r["Owed by"]} in this working copy.</p>
+      {escalation && (
+        <label>
+          Name
+          <input
+            required
+            name="name"
+            pattern=".*\S.*"
+            defaultValue={contact["Escalation contact"]}
+          />
+        </label>
+      )}
+      <label>
+        Email
+        <input
+          required
+          type="email"
+          pattern=".+@.+[.].+"
+          name="email"
+          defaultValue={contact[escalation ? "Escalation email" : "Email"]}
+        />
+      </label>
+      <div className="actions">
+        <Pop.Close data-close type="button">
+          Cancel
+        </Pop.Close>
+        <button className="primary">Save contact</button>
+      </div>
+    </form>
+  );
+}
+
 export function Warning({
   r,
   a,
@@ -321,61 +401,12 @@ export function Warning({
       </span>
       {contact && (escalation || email) ? (
         <Popup button={<button className="secondary">Resolve</button>}>
-          <form
-            key={r._row}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const data = new FormData(form);
-              const value = String(data.get("email"));
-              const ok = await save(
-                escalation
-                  ? {
-                      kind: "escalation",
-                      row: r._row,
-                      name: String(data.get("name")),
-                      value,
-                    }
-                  : { kind: "email", row: r._row, value },
-              );
-              if (ok)
-                form.querySelector<HTMLButtonElement>("[data-close]")?.click();
-            }}
-          >
-            <strong>
-              {escalation ? "Add escalation contact" : "Correct contact email"}
-            </strong>
-            <p>Updates all items for {r["Owed by"]} in this working copy.</p>
-            {escalation && (
-              <label>
-                Name
-                <input
-                  required
-                  name="name"
-                  pattern=".*\S.*"
-                  defaultValue={contact["Escalation contact"]}
-                />
-              </label>
-            )}
-            <label>
-              Email
-              <input
-                required
-                type="email"
-                pattern=".+@.+[.].+"
-                name="email"
-                defaultValue={
-                  contact[escalation ? "Escalation email" : "Email"]
-                }
-              />
-            </label>
-            <div className="actions">
-              <Pop.Close data-close type="button">
-                Cancel
-              </Pop.Close>
-              <button className="primary">Save contact</button>
-            </div>
-          </form>
+          <ContactForm
+            r={r}
+            contact={contact}
+            escalation={escalation}
+            save={save}
+          />
         </Popup>
       ) : openItem ? (
         <button className="secondary" onClick={openItem}>
@@ -448,6 +479,7 @@ const modes = {
 };
 export type Mode = keyof typeof modes;
 export function Detail({
+  emailAction,
   r,
   a,
   save,
@@ -458,6 +490,7 @@ export function Detail({
   notice,
   themeSwitch,
 }: Fields & {
+  emailAction: ReactNode;
   a: Analysis;
   close: () => void;
   mode: Mode;
@@ -599,6 +632,7 @@ export function Detail({
           </div>
           <footer>
             {notice}
+            {emailAction}
             {r.Status === "Open" && (
               <button className="primary" onClick={receive}>
                 <Check size={17} />

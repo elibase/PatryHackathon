@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 
 export type Row = Record<string,string>;
-export type Book = { id:string; name:string; items:Row[]; contacts:Row[]; settings:Row[] };
+export type Book = { drafts?:import("./drafts").Draft[]; id:string; name:string; items:Row[]; contacts:Row[]; settings:Row[] };
 export class InvalidWorkbook extends Error {}
 
 const columns = {
